@@ -1,3 +1,4 @@
+
 /*
  * Copyright (c) 2026 Pramod B N
  * SPDX-License-Identifier: Apache-2.0
@@ -6,91 +7,166 @@
 `default_nettype none
 
 module tt_um_pramodbn06_popcount128 (
-    input  wire [7:0] ui_in,    // 8-bit data input, one byte per accepted clock
-    output wire [7:0] uo_out,   // Final 0..128 population count
-    input  wire [7:0] uio_in,   // uio[0]=VALID, uio[1]=START
-    output wire [7:0] uio_out,  // uio[2]=DONE, uio[3]=BUSY
-    output wire [7:0] uio_oe,   // Active-high output enable
-    input  wire       ena,      // Unused; design is always selected when active
+    input  wire [7:0] ui_in,
+    output wire [7:0] uo_out,
+
+    input  wire [7:0] uio_in,
+    output wire [7:0] uio_out,
+    output wire [7:0] uio_oe,
+
+    input  wire       ena,
     input  wire       clk,
-    input  wire       rst_n     // Active-low asynchronous reset
+    input  wire       rst_n
 );
 
-    // Control inputs on the bidirectional GPIO bank.
+    // Input and control pins
+    wire serial_in;
     wire start;
-    wire valid;
-    assign start = uio_in[1];
-    assign valid = uio_in[0];
 
-    // State for sixteen accepted bytes (16 * 8 = 128 input bits).
+    assign serial_in = ui_in[0];
+    assign start     = uio_in[1];
+
+    // Internal registers
     reg [7:0] accumulator;
-    reg [7:0] result;
-    reg [3:0] chunks_received;
-    reg       busy;
-    reg       done;
+    reg [7:0] output_shift;
 
-    // Combinational population count of one 8-bit input byte.
-    function [3:0] popcount8;
-        input [7:0] data;
-        integer bit_index;
-        begin
-            popcount8 = 4'd0;
-            for (bit_index = 0; bit_index < 8; bit_index = bit_index + 1) begin
-                popcount8 = popcount8 + {3'b000, data[bit_index]};
-            end
-        end
-    endfunction
+    reg [6:0] bit_index;
+    reg [3:0] output_count;
 
-    wire [3:0] byte_count;
-    assign byte_count = popcount8(ui_in);
+    reg busy;
+    reg output_phase;
+    reg serial_out;
+    reg output_valid;
+    reg done;
 
-    // Accept one byte on each rising clock edge where BUSY and VALID are high.
-    // START has priority and restarts/clears any current transaction.
+    // Main sequential logic
     always @(posedge clk or negedge rst_n) begin
-        if (!rst_n) begin
-            accumulator    <= 8'd0;
-            result         <= 8'd0;
-            chunks_received <= 4'd0;
-            busy           <= 1'b0;
-            done           <= 1'b0;
-        end else begin
-            // DONE is a one-clock-cycle pulse.
-            done <= 1'b0;
 
+        if (!rst_n) begin
+
+            accumulator  <= 8'd0;
+            output_shift <= 8'd0;
+
+            bit_index    <= 7'd0;
+            output_count <= 4'd0;
+
+            busy         <= 1'b0;
+            output_phase <= 1'b0;
+
+            serial_out   <= 1'b0;
+            output_valid <= 1'b0;
+            done         <= 1'b0;
+
+        end else begin
+
+            // Default pulse signals
+            output_valid <= 1'b0;
+            done         <= 1'b0;
+
+            // START begins a new 128-bit transaction
             if (start) begin
-                accumulator     <= 8'd0;
-                result          <= 8'd0;
-                chunks_received <= 4'd0;
-                busy            <= 1'b1;
-                done            <= 1'b0;
-            end else if (busy && valid) begin
-                if (chunks_received == 4'd15) begin
-                    // Sixteenth byte: publish the complete 128-bit result.
-                    result          <= accumulator + {4'd0, byte_count};
-                    accumulator     <= 8'd0;
-                    chunks_received <= 4'd0;
-                    busy            <= 1'b0;
-                    done            <= 1'b1;
-                end else begin
-                    accumulator    <= accumulator + {4'd0, byte_count};
-                    chunks_received <= chunks_received + 1'b1;
-                end
+
+                accumulator  <= 8'd0;
+                output_shift <= 8'd0;
+
+                bit_index    <= 7'd0;
+                output_count <= 4'd0;
+
+                busy         <= 1'b1;
+                output_phase <= 1'b0;
+
+                serial_out   <= 1'b0;
+
             end
+
+            // Input phase: receive 128 serial bits
+            else if (busy && !output_phase) begin
+
+                // Count incoming ones
+                accumulator <= accumulator + serial_in;
+
+                // Check whether this is the 128th bit
+                if (bit_index == 7'd127) begin
+
+                    // Save final population count
+                    output_shift <= accumulator + serial_in;
+
+                    // Switch to output phase
+                    output_phase <= 1'b1;
+
+                    // Eight output bits
+                    output_count <= 4'd8;
+
+                end else begin
+
+                    bit_index <= bit_index + 1'b1;
+
+                end
+
+            end
+
+            // Output phase: transmit 8 result bits
+            else if (busy && output_phase) begin
+
+                // Send least-significant bit first
+                serial_out <= output_shift[0];
+
+                // Shift result right
+                output_shift <= {1'b0, output_shift[7:1]};
+
+                // Output bit is valid
+                output_valid <= 1'b1;
+
+                if (output_count == 4'd1) begin
+
+                    // All 8 result bits transmitted
+                    output_count <= 4'd0;
+
+                    output_phase <= 1'b0;
+                    busy         <= 1'b0;
+
+                    done         <= 1'b1;
+
+                end else begin
+
+                    output_count <= output_count - 1'b1;
+
+                end
+
+            end
+
         end
     end
 
-    // Eight-bit result can represent the full range 0 through 128.
-    assign uo_out = result;
+    // Serial output on dedicated output pin 0
+    assign uo_out = {7'b0000000, serial_out};
 
-    // uio_out[3] = BUSY, uio_out[2] = DONE, uio_out[1:0] = 0.
-    assign uio_out = {4'b0000, busy, done, 2'b00};
+    // Status outputs:
+    // uio_out[2] = OUTPUT_VALID
+    // uio_out[3] = BUSY
+    // uio_out[4] = DONE
 
-    // Drive only bidirectional pins 2 and 3 as outputs.
-    // Pins 0 and 1 remain inputs for VALID and START.
-    assign uio_oe = 8'b00001100;
+    assign uio_out = {
+        3'b000,
+        done,
+        busy,
+        output_valid,
+        2'b00
+    };
 
-    // Unused inputs are intentionally consumed to avoid lint warnings.
-    wire _unused = &{ena, uio_in[7:2], 1'b0};
+    // GPIO output enables:
+    // uio_out[2], uio_out[3], uio_out[4]
+
+    assign uio_oe = 8'b00011100;
+
+    // Unused inputs
+    wire _unused = &{
+        ena,
+        ui_in[7:1],
+        uio_in[7:2],
+        uio_in[0],
+        1'b0
+    };
 
 endmodule
 
