@@ -1,52 +1,38 @@
-
-# Tiny Tapeout project information
-
 project:
-  title: "tt_um_pramodbn06_popcount128"
+  title: "128-bit Serial Popcount"
   author: "Pramod B N"
-  discord: ""
-  description: "A 128-bit population counter that processes sixteen 8-bit input chunks and produces an 8-bit result."
+  description: "A serial 128-bit population counter that counts the number of set bits and outputs the 8-bit result serially."
   language: "Verilog"
   clock_hz: 100000
-
   tiles: "1x1"
-
   top_module: "tt_um_pramodbn06_popcount128"
-
   source_files:
-    - "project.v"
-
-# Pinout configuration
-# Leave unused pins blank.
+    - "src/project.v"
 
 pinout:
+  ui[0]: "SERIAL_IN"
+  ui[1]: ""
+  ui[2]: ""
+  ui[3]: ""
+  ui[4]: ""
+  ui[5]: ""
+  ui[6]: ""
+  ui[7]: ""
 
-  # Dedicated inputs
-  ui[0]: "DATA0"
-  ui[1]: "DATA1"
-  ui[2]: "DATA2"
-  ui[3]: "DATA3"
-  ui[4]: "DATA4"
-  ui[5]: "DATA5"
-  ui[6]: "DATA6"
-  ui[7]: "DATA7"
+  uo[0]: "SERIAL_OUT"
+  uo[1]: ""
+  uo[2]: ""
+  uo[3]: ""
+  uo[4]: ""
+  uo[5]: ""
+  uo[6]: ""
+  uo[7]: ""
 
-  # Dedicated outputs
-  uo[0]: "COUNT0"
-  uo[1]: "COUNT1"
-  uo[2]: "COUNT2"
-  uo[3]: "COUNT3"
-  uo[4]: "COUNT4"
-  uo[5]: "COUNT5"
-  uo[6]: "COUNT6"
-  uo[7]: "COUNT7"
-
-  # Bidirectional pins
-  uio[0]: "VALID_IN"
-  uio[1]: "START_IN"
-  uio[2]: "DONE_OUT"
-  uio[3]: "BUSY_OUT"
-  uio[4]: ""
+  uio[0]: ""
+  uio[1]: "START"
+  uio[2]: "OUTPUT_VALID"
+  uio[3]: "BUSY"
+  uio[4]: "DONE"
   uio[5]: ""
   uio[6]: ""
   uio[7]: ""
