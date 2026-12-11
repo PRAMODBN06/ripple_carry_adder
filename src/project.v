@@ -5,7 +5,7 @@
 
 `default_nettype none
 
-module tt_um_yourgithubusername_popcount128 (
+module tt_um_pramodbn06_popcount128 (
     input  wire [7:0] ui_in,    // 8-bit data input, one byte per accepted clock
     output wire [7:0] uo_out,   // Final 0..128 population count
     input  wire [7:0] uio_in,   // uio[0]=VALID, uio[1]=START
