@@ -2,7 +2,7 @@
 # Tiny Tapeout project information
 
 project:
-  title: "128-bit Popcount"
+  title: "tt_um_pramodbn06_popcount128"
   author: "Pramod B N"
   discord: ""
   description: "A 128-bit population counter that processes sixteen 8-bit input chunks and produces an 8-bit result."
