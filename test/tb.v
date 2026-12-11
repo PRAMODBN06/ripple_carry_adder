@@ -2,7 +2,7 @@
 `timescale 1ns / 1ps
 
 /* Tiny Tapeout simulation wrapper. */
-module tt_um_pramodbn06_popcount128_tb ();
+module tb ();
 
   initial begin
     $dumpfile("tb.fst");
@@ -24,7 +24,7 @@ module tt_um_pramodbn06_popcount128_tb ();
   wire VGND = 1'b0;
 `endif
 
-  tt_um_yourgithubusername_popcount128 user_project (
+  tt_um_pramodbn06_popcount128 user_project (
 `ifdef GL_TEST
       .VPWR(VPWR),
       .VGND(VGND),
