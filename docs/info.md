@@ -1,62 +1,41 @@
+# 128-bit Serial Popcount
 
 ## How it works
 
-This project implements a 128-bit Popcount circuit.
+This project implements a 128-bit serial population counter (Popcount) using Verilog.
 
-The circuit receives a 128-bit input in sixteen
-separate 8-bit chunks through ui_in[7:0].
+The design receives a 128-bit input stream, one bit per clock cycle, through `ui_in[0]`.
 
-A START signal is used to begin a new counting
-operation. The circuit then accepts one byte
-whenever the VALID signal is high.
+The operation works as follows:
 
-For every accepted byte, the circuit counts
-the number of bits that are equal to logic 1.
+1. The START signal is asserted through `uio_in[1]` to begin a new operation.
+2. The circuit receives 128 serial input bits, one bit on each rising clock edge.
+3. It counts the number of bits that are equal to 1.
+4. After receiving all 128 bits, it prepares the 8-bit count result.
+5. The result is transmitted serially through `uo_out[0]`, least significant bit first.
 
-The individual byte counts are added together
-using an 8-bit accumulator.
+The status signals are:
 
-After receiving all sixteen bytes, the circuit
-produces the final population count through
-uo_out[7:0].
+- `uio_out[2]` – OUTPUT_VALID: indicates that the serial output bit is valid.
+- `uio_out[3]` – BUSY: indicates that the circuit is processing an operation.
+- `uio_out[4]` – DONE: indicates that the final output bit has been transmitted.
 
-The DONE signal indicates that the calculation
-is complete, while BUSY indicates that a
-calculation is in progress.
+The clock and active-low reset are provided through the standard Tiny Tapeout interface.
 
 ## How to test
 
-1. Apply the clock signal.
-2. Pull rst_n low to reset the circuit, then
-   return it high.
-3. Assert START using uio_in[1] for one
-   rising clock edge.
-4. Apply the first 8-bit input through ui_in[7:0].
-5. Assert VALID using uio_in[0] on the
-   rising clock edge.
-6. Repeat until all sixteen bytes have been
-   accepted.
-7. Observe DONE through uio_out[2].
-8. Read the final Popcount result through
-   uo_out[7:0].
+The design can be tested using the supplied Cocotb testbench.
 
-Example:
+The testbench verifies the Popcount operation using several input patterns:
 
-Input: 16 bytes of 11111111
-Output: 10000000
+- All 128 bits set to 0.
+- All 128 bits set to 1.
+- Alternating 0s and 1s.
+- A pattern containing 75 set bits.
+- Multiple randomly generated 128-bit input sequences.
 
-The output represents a total of 128 set bits.
-
-BUSY is available at uio_out[3].
+For each test, the testbench sends the input serially, collects the 8-bit output, reconstructs the result, and compares it against the expected number of set bits.
 
 ## External hardware
 
-No external hardware is required for RTL
-simulation.
-
-For physical testing, an external controller
-such as an FPGA or microcontroller can provide
-the clock, reset, START, VALID and input data.
-
-The controller can read the DONE signal and
-the final 8-bit Popcount result.
+No additional external hardware is required for simulation. The design uses the standard Tiny Tapeout clock, reset, input, output, and bidirectional GPIO interface.
