@@ -83,13 +83,13 @@ module tt_um_pramodbn06_popcount128 (
             else if (busy && !output_phase) begin
 
                 // Count incoming ones
-                accumulator <= accumulator + serial_in;
+                accumulator <= accumulator + {{7{1'b0}}, serial_in};
 
                 // Check whether this is the 128th bit
                 if (bit_index == 7'd127) begin
 
                     // Save final population count
-                    output_shift <= accumulator + serial_in;
+                    output_shift <= accumulator + {{7{1'b0}}, serial_in};
 
                     // Switch to output phase
                     output_phase <= 1'b1;
